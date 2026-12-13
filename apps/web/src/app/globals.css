@@ -1,0 +1,128 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --font-serif: 'Playfair Display', Georgia, serif;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+body {
+  background-color: #FAF7F2;
+  color: #1B1B1F;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Custom subtle scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #FAF7F2;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #D9D0C3;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #B8924A;
+}
+
+/* Luxury card focus & elevation */
+.luxury-card {
+  background: #FFFFFF;
+  border: 1px solid #E4DED3;
+  border-radius: 16px;
+  transition: all 250ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.luxury-card:hover {
+  border-color: #CEAA65;
+  box-shadow: 0 12px 32px -4px rgba(31, 78, 90, 0.08);
+}
+
+/* Print styling for Multi-Page Luxury PDF Presentation Dossier */
+@media print {
+  /* Ensure browser window un-constrains height and enables full multi-page pagination */
+  html, body {
+    height: auto !important;
+    min-height: 100% !important;
+    overflow: visible !important;
+    background-color: transparent !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    font-size: 10pt !important;
+  }
+
+  /* Force exact background colors, gradients, and graphic fidelity across all print engines */
+  *, *::before, *::after {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    color-adjust: exact !important;
+  }
+
+  /* Hide regular app dashboard, header, aside, footer, interactive buttons, modal backdrops */
+  .print-screen-container,
+  .print\:hidden,
+  header, aside, footer, nav, button, input, select, textarea, .no-print, [role="dialog"] {
+    display: none !important;
+  }
+
+  /* Show the dedicated luxury PDF document at full page width and natural multi-page flow */
+  #piqqe-luxury-pdf-print-root,
+  #piqqe-luxury-pdf-document {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    min-height: 100% !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    visibility: visible !important;
+    background-color: inherit !important;
+  }
+
+  #piqqe-luxury-pdf-print-root *,
+  #piqqe-luxury-pdf-document * {
+    visibility: visible !important;
+  }
+
+  /* Page break rules for pristine multi-sheet presentation */
+  .pdf-page-break {
+    page-break-before: always !important;
+    break-before: page !important;
+    margin-top: 0 !important;
+    padding-top: 10mm !important;
+  }
+
+  .pdf-avoid-break {
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+
+  table {
+    page-break-inside: auto !important;
+  }
+
+  tr {
+    page-break-inside: avoid !important;
+    page-break-after: auto !important;
+  }
+
+  thead {
+    display: table-header-group !important;
+  }
+
+  @page {
+    size: A4 portrait;
+    margin: 8mm 10mm 10mm 10mm;
+  }
+}

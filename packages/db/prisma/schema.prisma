@@ -1,0 +1,288 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id            String   @id @default(uuid())
+  mobile        String   @unique
+  email         String?  @unique
+  emailVerified Boolean  @default(false)
+  name          String?
+  language      String   @default("en")
+  status        String   @default("ACTIVE") // ACTIVE, SUSPENDED, DELETED
+  isStaff       Boolean  @default(false)
+  staffRole     String?  // OPS_REVIEWER, SENIOR_REVIEWER, FINANCE, ADMIN, SUPER_ADMIN
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  sessions           Session[]
+  memberships        Membership[]
+  individualProfiles IndividualProfile[]
+  auditLogs          AuditLog[]
+  consents           Consent[]
+}
+
+model Session {
+  id           String    @id @default(uuid())
+  userId       String
+  token        String    @unique
+  refreshToken String    @unique
+  userAgent    String?
+  ipAddress    String?
+  expiresAt    DateTime
+  revokedAt    DateTime?
+  createdAt    DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model OtpChallenge {
+  id          String    @id @default(uuid())
+  mobile      String
+  otpHash     String
+  attempts    Int       @default(0)
+  lockedUntil DateTime?
+  expiresAt   DateTime
+  createdAt   DateTime  @default(now())
+
+  @@index([mobile])
+}
+
+model Organisation {
+  id          String   @id @default(uuid())
+  type        String   // STUDIO, CONTRACTOR, SUPPLIER, MANUFACTURER
+  legalName   String
+  displayName String
+  slug        String   @unique
+  panHash     String?
+  gstin       String?  @unique
+  city        String
+  state       String
+  status      String   @default("DRAFT") // DRAFT, SUBMITTED, IN_REVIEW, APPROVED, REJECTED, SUSPENDED
+  trustLevel  String   @default("L0")    // L0, L1, L2, L3
+  visibility  String   @default("HIDDEN") // HIDDEN, PLATFORM_ONLY, PUBLIC
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  memberships     Membership[]
+  applications    OnboardingApplication[]
+  catalogueItems  CatalogueItem[]
+}
+
+model IndividualProfile {
+  id          String   @id @default(uuid())
+  userId      String
+  role        String   // FREELANCER, VISUALISER_3D, ARCHITECT, SITE_SUPERVISOR
+  displayName String
+  slug        String   @unique
+  status      String   @default("DRAFT")
+  trustLevel  String   @default("L0")
+  visibility  String   @default("HIDDEN")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user         User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  applications OnboardingApplication[]
+}
+
+model Membership {
+  id             String   @id @default(uuid())
+  userId         String
+  organisationId String
+  role           String   // OWNER, ADMIN, MANAGER, DESIGNER, FINANCE, VIEWER
+  status         String   @default("ACTIVE")
+  invitedBy      String?
+  createdAt      DateTime @default(now())
+
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organisation Organisation @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, organisationId])
+}
+
+model OnboardingApplication {
+  id             String    @id @default(uuid())
+  ownerType      String    // ORGANISATION, INDIVIDUAL
+  organisationId String?
+  individualId   String?
+  role           String
+  status         String    @default("DRAFT") // DRAFT, SUBMITTED, AUTO_CHECKED, IN_REVIEW, NEEDS_INFO, RESUBMITTED, APPROVED, REJECTED, SUSPENDED
+  stepData       Json      @default("{}")
+  completeness   Int       @default(0)
+  riskScore      Int       @default(0)
+  flags          Json      @default("[]")
+  reviewerId     String?
+  reviewerNotes  String?
+  rejectionCode  String?
+  submittedAt    DateTime?
+  slaDueAt       DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  organisation Organisation?       @relation(fields: [organisationId], references: [id])
+  individual   IndividualProfile?  @relation(fields: [individualId], references: [id])
+  checks       VerificationCheck[]
+}
+
+model Document {
+  id              String    @id @default(uuid())
+  ownerRefId      String
+  type            String    // PAN, GST_PROOF, UDYAM, COA, BANK_PROOF, ADDRESS_PROOF
+  fileKey         String
+  status          String    @default("PENDING") // PENDING, VERIFIED, REJECTED, EXPIRED
+  extractedFields Json      @default("{}")
+  expiryDate      DateTime?
+  reviewerNote    String?
+  createdAt       DateTime  @default(now())
+}
+
+model VerificationCheck {
+  id            String   @id @default(uuid())
+  applicationId String
+  checkType     String   // PAN_MATCH, GST_ACTIVE, BANK_PENNY_DROP, DIGILOCKER, BLACKLIST, DUPLICATE
+  provider      String
+  result        String   // PASS, FAIL, MANUAL_REVIEW
+  rawRef        String?
+  details       Json     @default("{}")
+  checkedAt     DateTime @default(now())
+
+  application OnboardingApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+}
+
+model PortfolioProject {
+  id           String   @id @default(uuid())
+  ownerRefId   String
+  title        String
+  type         String   // RESIDENTIAL, COMMERCIAL, HOSPITALITY
+  city         String
+  areaSqft     Int?
+  budgetBand   String?  // LUXURY, PREMIUM, STANDARD
+  year         Int?
+  description  String
+  coverImageId String?
+  createdAt    DateTime @default(now())
+
+  media MediaAsset[]
+}
+
+model MediaAsset {
+  id               String   @id @default(uuid())
+  projectId        String?
+  variants         Json     // { original, 1600, 800, 320, blur }
+  caption          String?
+  altText          String?
+  phash            String?
+  moderationStatus String   @default("APPROVED")
+  createdAt        DateTime @default(now())
+
+  project PortfolioProject? @relation(fields: [projectId], references: [id], onDelete: Cascade)
+}
+
+model CatalogueItem {
+  id             String   @id @default(uuid())
+  organisationId String
+  name           String
+  brand          String?
+  category       String
+  unit           String
+  priceMin       Float
+  priceMax       Float
+  moq            Int      @default(1)
+  leadTimeDays   Int      @default(7)
+  images         Json     @default("[]")
+  createdAt      DateTime @default(now())
+
+  organisation Organisation @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+}
+
+model Preference {
+  id           String   @id @default(uuid())
+  ownerRefId   String   @unique
+  cities       Json     @default("[]")
+  budgetBands  Json     @default("[]")
+  projectTypes Json     @default("[]")
+  styles       Json     @default("[]")
+  dailyLeadCap Int      @default(5)
+  availability String   @default("ACCEPTING") // ACCEPTING, BUSY, ON_LEAVE
+  createdAt    DateTime @default(now())
+}
+
+model Wallet {
+  id         String   @id @default(uuid())
+  ownerRefId String   @unique
+  balance    Float    @default(0.0)
+  currency   String   @default("INR")
+  createdAt  DateTime @default(now())
+
+  ledgerEntries LedgerEntry[]
+}
+
+model LedgerEntry {
+  id             String   @id @default(uuid())
+  walletId       String
+  type           String   // CREDIT_GRANT, TOPUP, LEAD_PURCHASE, REFUND
+  amount         Float
+  balanceAfter   Float
+  ref            String?
+  idempotencyKey String   @unique
+  createdAt      DateTime @default(now())
+
+  wallet Wallet @relation(fields: [walletId], references: [id], onDelete: Cascade)
+}
+
+model InviteCode {
+  id             String    @id @default(uuid())
+  code           String    @unique
+  role           String?
+  usageLimit     Int       @default(1)
+  usedCount      Int       @default(0)
+  expiresAt      DateTime?
+  preapproveFlag Boolean   @default(false)
+  createdBy      String?
+  createdAt      DateTime  @default(now())
+}
+
+model NotificationLog {
+  id        String   @id @default(uuid())
+  userId    String?
+  mobile    String?
+  email     String?
+  channel   String   // SMS, WHATSAPP, EMAIL, IN_APP
+  template  String
+  status    String   // QUEUED, SENT, FAILED
+  payload   Json     @default("{}")
+  sentAt    DateTime @default(now())
+}
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  actorId    String?
+  actorType  String   // USER, STAFF, SYSTEM
+  action     String   // AUTH_OTP_REQUEST, AUTH_OTP_VERIFIED, APPLICATION_STATUS_CHANGED, etc.
+  entity     String
+  entityId   String?
+  beforeJson Json?
+  afterJson  Json?
+  ipAddress  String?
+  userAgent  String?
+  createdAt  DateTime @default(now())
+
+  actor User? @relation(fields: [actorId], references: [id])
+}
+
+model Consent {
+  id          String    @id @default(uuid())
+  userId      String
+  purpose     String    // KYC_PROCESSING, TERMS_OF_SERVICE, PRIVACY_POLICY
+  textVersion String
+  acceptedAt  DateTime  @default(now())
+  ipAddress   String?
+  withdrawnAt DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
