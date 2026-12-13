@@ -43,6 +43,7 @@ import {
   StakeholderRole
 } from '@piqqe/validation';
 import { STAKEHOLDER_PRESETS, StakeholderProfilePreset } from './stakeholder-data';
+import { getApiBaseUrl } from '../../lib/api';
 
 // UI Strings for English & Hindi (WIZ-09)
 const I18N = {
@@ -384,7 +385,7 @@ function OnboardingContent() {
   const handleSlugBlur = async (slugVal: string) => {
     if (!slugVal) return;
     try {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
+      const apiUrl = getApiBaseUrl();
       const res = await fetch(`${apiUrl}/v1/organisations/check-slug?slug=${encodeURIComponent(slugVal)}`);
       if (res.ok) {
         const data = await res.json();

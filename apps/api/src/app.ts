@@ -2,6 +2,12 @@ import fastify, { FastifyInstance } from 'fastify';
 import cors from '@fastify/cors';
 import cookie from '@fastify/cookie';
 import { authRoutes } from './routes/auth.routes';
+import { applicationRoutes } from './routes/application.routes';
+import { portfolioRoutes } from './routes/portfolio.routes';
+import { kycRoutes } from './routes/kyc.routes';
+import { adminRoutes } from './routes/admin.routes';
+import { teamRoutes } from './routes/team.routes';
+import { publicRoutes } from './routes/public.routes';
 
 export function buildApp(): FastifyInstance {
   const app = fastify({
@@ -34,12 +40,16 @@ export function buildApp(): FastifyInstance {
 
   // Register routes
   app.register(authRoutes);
-  app.register(require('./routes/application.routes').applicationRoutes);
-  app.register(require('./routes/portfolio.routes').portfolioRoutes);
-  app.register(require('./routes/kyc.routes').kycRoutes);
-  app.register(require('./routes/admin.routes').adminRoutes, { prefix: '/v1/admin' });
-  app.register(require('./routes/team.routes').teamRoutes, { prefix: '/v1' });
-  app.register(require('./routes/public.routes').publicRoutes, { prefix: '/v1' });
+  app.register(applicationRoutes);
+  app.register(portfolioRoutes);
+  app.register(kycRoutes);
+  app.register(adminRoutes, { prefix: '/v1/admin' });
+  app.register(teamRoutes, { prefix: '/v1' });
+  app.register(publicRoutes, { prefix: '/v1' });
 
   return app;
 }
+
+// Default Fastify instance export for Vercel Functions runtime
+const app = buildApp();
+export default app;
